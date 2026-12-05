@@ -25,9 +25,22 @@ export function ArticleSubmissionForm({
     setLoading(true);
     setToast(null);
 
+    const form = new FormData(event.currentTarget);
+    const html = String(form.get("content") ?? "")
+      .replace(/<[^>]*>/g, "")
+      .trim();
+    if (!html) {
+      setToast({
+        message: "Write some article content before submitting.",
+        tone: "error",
+      });
+      setLoading(false);
+      return;
+    }
+
     const response = await fetch("/api/submissions/create", {
       method: "POST",
-      body: new FormData(event.currentTarget),
+      body: form,
     });
 
     if (response.redirected) {

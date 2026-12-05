@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import {
+  requireUser,
+  isAdministratorEmail,
+  isAdministratorUser,
+} from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -16,6 +20,8 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createClient();
+  const immediateApproval =
+    isAdministratorEmail(user.email) || (await isAdministratorUser(user.id));
   const { error } = await supabase.from("questions").insert({
     title,
     description,
@@ -23,7 +29,7 @@ export async function POST(request: Request) {
     school_year_id: String(form.get("school_year_id") ?? "") || null,
     subject_id: String(form.get("subject_id") ?? "") || null,
     author_id: user.id,
-    status: "PENDING",
+    status: immediateApproval ? "APPROVED" : "PENDING",
   });
 
   if (error)

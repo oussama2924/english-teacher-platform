@@ -58,6 +58,35 @@ export default async function ArticlesPage({
     .from("public_profiles")
     .select("id,display_name")
     .in("id", authorIds);
+  const { data: leadImages } = await supabase
+    .from("article_images")
+    .select("article_id,storage_path,alt_text")
+    .in(
+      "article_id",
+      (articles ?? []).map((article) => article.id),
+    );
+  const leadImagePaths = new Map(
+    (leadImages ?? []).map((image) => [image.article_id, image]),
+  );
+  const admin = (await import("@/lib/supabase/admin")).createAdminClient;
+  const signedLeadImages = await Promise.all(
+    (articles ?? []).map(async (article) => {
+      const image = leadImagePaths.get(article.id);
+      if (!image) return { id: article.id, signedUrl: null };
+      const { data } = await admin()
+        .storage.from("article-images")
+        .createSignedUrl(image.storage_path, 60 * 10);
+      return {
+        id: article.id,
+        signedUrl: data?.signedUrl ?? null,
+        altText: image.alt_text,
+      };
+    }),
+  );
+  const leadImageUrls = new Map(
+    signedLeadImages.map((image) => [image.id, image]),
+  );
+
   const authorNames = new Map(
     (authors ?? []).map((author) => [author.id, author.display_name]),
   );
@@ -135,17 +164,27 @@ export default async function ArticlesPage({
             <Link
               key={article.id}
               href={`/articles/${article.id}`}
-              className="border border-stone-200 bg-white p-5 hover:border-teal-700"
+              className="overflow-hidden border border-stone-200 bg-white hover:border-teal-700"
             >
-              <h2 className="text-lg font-semibold text-stone-950">
-                {article.title}
-              </h2>
-              <p className="mt-2 text-xs font-medium text-teal-800">
-                By {authorNames.get(article.author_id) || "English Teacher"}
-              </p>
-              <p className="mt-3 line-clamp-3 text-sm leading-6 text-stone-600">
-                {article.content.replace(/<[^>]*>/g, " ").trim()}
-              </p>
+              {leadImageUrls.get(article.id)?.signedUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={leadImageUrls.get(article.id)?.signedUrl ?? undefined}
+                  alt={leadImageUrls.get(article.id)?.altText || article.title}
+                  className="aspect-video w-full object-cover"
+                />
+              )}
+              <div className="p-5">
+                <h2 className="text-lg font-semibold text-stone-950">
+                  {article.title}
+                </h2>
+                <p className="mt-2 text-xs font-medium text-teal-800">
+                  By {authorNames.get(article.author_id) || "English Teacher"}
+                </p>
+                <p className="mt-3 line-clamp-3 text-sm leading-6 text-stone-600">
+                  {article.content.replace(/<[^>]*>/g, " ").trim()}
+                </p>
+              </div>
             </Link>
           ))}
         </div>

@@ -22,6 +22,16 @@ export async function requireUser() {
   return user;
 }
 
+export async function isAdministratorUser(userId: string) {
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  return profile?.role === "ADMINISTRATOR";
+}
+
 export async function requireAdministrator() {
   const user = await requireUser();
   if (!isAdministratorEmail(user.email)) {

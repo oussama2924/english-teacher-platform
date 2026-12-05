@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import {
+  requireUser,
+  isAdministratorEmail,
+  isAdministratorUser,
+} from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -17,6 +21,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Title is required" }, { status: 400 });
 
   const supabase = await createClient();
+  const immediateApproval =
+    isAdministratorEmail(user.email) || (await isAdministratorUser(user.id));
 
   let articleImagePath: string | null = null;
   const articleImage = form.get("article_image");
@@ -55,7 +61,8 @@ export async function POST(request: Request) {
       title,
       content,
       author_id: user.id,
-      status: "PENDING",
+      status: immediateApproval ? "APPROVED" : "PENDING",
+      published_at: immediateApproval ? new Date().toISOString() : null,
       level_id: String(form.get("level_id") ?? "") || null,
       school_year_id: String(form.get("school_year_id") ?? "") || null,
       subject_id: String(form.get("subject_id") ?? "") || null,
