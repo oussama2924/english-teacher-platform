@@ -11,7 +11,7 @@ export default async function SettingsPage() {
   const { data: settings } = await supabase
     .from("teacher_settings")
     .select(
-      "name,biography,professional_description,contact_email,social_links",
+      "name,biography,professional_description,contact_email,social_links,photograph_url",
     )
     .eq("id", true)
     .maybeSingle();
@@ -25,6 +25,7 @@ export default async function SettingsPage() {
         <form
           action="/api/settings"
           method="post"
+          encType="multipart/form-data"
           className="mt-7 space-y-5 border border-stone-200 bg-white p-6"
         >
           <Field
@@ -32,6 +33,27 @@ export default async function SettingsPage() {
             name="name"
             defaultValue={settings?.name ?? "English Teacher"}
           />
+          <div>
+            <label
+              htmlFor="photograph"
+              className="block text-sm font-medium text-stone-700"
+            >
+              Teacher photograph
+            </label>
+            <label
+              htmlFor="photograph"
+              className="mt-2 flex h-20 cursor-pointer items-center justify-center border border-dashed border-stone-300 bg-stone-50 text-sm font-semibold text-stone-600 hover:border-teal-700 hover:text-teal-800"
+            >
+              Choose photograph
+            </label>
+            <input
+              id="photograph"
+              name="photograph"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+            />
+          </div>
           <Field
             label="Contact email"
             name="contact_email"

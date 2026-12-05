@@ -1,14 +1,21 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdministrator } from "@/lib/auth";
 import { connection } from "next/server";
+import {
+  ShieldCheck,
+  GraduationCap,
+  Newspaper,
+  Users,
+  Settings,
+} from "lucide-react";
 
 export const instant = false;
 
 export default async function DashboardPage() {
   await connection();
   await requireAdministrator();
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const [profiles, courses, questions, answers, articles, comments] =
     await Promise.all([
       supabase
@@ -54,21 +61,30 @@ export default async function DashboardPage() {
           Administrator dashboard
         </h1>
         <nav
-          className="mt-6 flex flex-wrap gap-2"
+          className="sticky top-16 z-30 mt-6 flex flex-wrap gap-2 border-b border-stone-200 bg-stone-50 py-3"
           aria-label="Dashboard sections"
         >
           {[
-            ["Moderation", "/dashboard/moderation"],
-            ["Courses", "/dashboard/courses"],
-            ["Articles", "/dashboard/articles"],
-            ["Students", "/dashboard/students"],
-            ["Settings", "/dashboard/settings"],
-          ].map(([label, href]) => (
+            {
+              label: "Moderation",
+              href: "/dashboard/moderation",
+              icon: ShieldCheck,
+            },
+            {
+              label: "Courses",
+              href: "/dashboard/courses",
+              icon: GraduationCap,
+            },
+            { label: "Articles", href: "/dashboard/articles", icon: Newspaper },
+            { label: "Students", href: "/dashboard/students", icon: Users },
+            { label: "Settings", href: "/dashboard/settings", icon: Settings },
+          ].map(({ label, href, icon: Icon }) => (
             <Link
               key={href}
               href={href}
-              className="border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:border-teal-700"
+              className="inline-flex h-10 items-center gap-2 border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 hover:border-teal-700"
             >
+              <Icon size={16} />
               {label}
             </Link>
           ))}

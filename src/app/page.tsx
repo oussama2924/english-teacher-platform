@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, MessageCircle, Newspaper } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { connection } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const instant = false;
 
@@ -16,7 +17,9 @@ export default async function HomePage() {
   ] = await Promise.all([
     supabase
       .from("teacher_settings")
-      .select("name, biography, professional_description, contact_email")
+      .select(
+        "name, biography, professional_description, contact_email, photograph_url",
+      )
       .maybeSingle(),
     supabase
       .from("courses")
@@ -37,6 +40,15 @@ export default async function HomePage() {
       .order("published_at", { ascending: false })
       .limit(3),
   ]);
+
+  let photographUrl: string | null = null;
+  if (settings?.photograph_url) {
+    const admin = createAdminClient();
+    const { data } = await admin.storage
+      .from("teacher-profile")
+      .createSignedUrl(settings.photograph_url, 60 * 10);
+    photographUrl = data?.signedUrl ?? null;
+  }
 
   const sections = [
     {
@@ -91,11 +103,20 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="aspect-4/5 max-h-97.5 w-full border border-stone-200 bg-white">
-            <div className="grid h-full place-items-center px-6 text-center text-sm text-stone-500">
-              Teacher photograph will appear after website settings are
-              configured.
-            </div>
+          <div className="aspect-4/5 max-h-97.5 w-full overflow-hidden border border-stone-200 bg-white">
+            {photographUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photographUrl}
+                alt={settings?.name || "English teacher"}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="grid h-full place-items-center px-6 text-center text-sm text-stone-500">
+                Teacher photograph will appear after website settings are
+                configured.
+              </div>
+            )}
           </div>
         </div>
       </section>

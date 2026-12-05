@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSession } from "@/lib/auth";
 
 export const instant = false;
 
@@ -12,6 +13,7 @@ export default async function QuestionDetailPage({
   await connection();
   const { id } = await params;
   const supabase = await createClient();
+  const user = await getSession();
   const [{ data: question, error }, { data: answers }] = await Promise.all([
     supabase
       .from("questions")
@@ -60,18 +62,93 @@ export default async function QuestionDetailPage({
         <h2 className="text-xl font-semibold text-stone-950">
           Approved answers
         </h2>
+        {user && (
+          <form
+            action="/api/submissions/answers"
+            method="post"
+            className="mt-5 space-y-3 border border-stone-200 bg-white p-5"
+          >
+            <input type="hidden" name="question_id" value={question.id} />
+            <label
+              htmlFor="answer-content"
+              className="block text-sm font-medium text-stone-700"
+            >
+              Add an answer
+            </label>
+            <textarea
+              id="answer-content"
+              name="content"
+              required
+              rows={5}
+              className="w-full border border-stone-300 px-3 py-3 text-sm"
+            />
+            <button
+              type="submit"
+              className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white"
+            >
+              Submit for approval
+            </button>
+          </form>
+        )}
         {answers?.length ? (
           <div className="mt-4 divide-y divide-stone-200 border-y border-stone-200">
-            {answers.map((answer) => (
-              <div key={answer.id} className="py-4">
-                <p className="text-xs font-medium text-teal-800">
-                  {answerAuthorNames.get(answer.author_id) || "Student"}
-                </p>
-                <p className="mt-1 text-sm leading-6 text-stone-700">
-                  {answer.content}
-                </p>
-              </div>
-            ))}
+            {(answers ?? [])
+              .filter((answer) => !answer.parent_answer_id)
+              .map((answer) => (
+                <div key={answer.id} className="py-4">
+                  <p className="text-xs font-medium text-teal-800">
+                    {answerAuthorNames.get(answer.author_id) || "Student"}
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-stone-700">
+                    {answer.content}
+                  </p>
+                  {user && (
+                    <form
+                      action="/api/submissions/answers"
+                      method="post"
+                      className="mt-3 flex gap-2"
+                    >
+                      <input
+                        type="hidden"
+                        name="question_id"
+                        value={question.id}
+                      />
+                      <input
+                        type="hidden"
+                        name="parent_answer_id"
+                        value={answer.id}
+                      />
+                      <input
+                        name="content"
+                        required
+                        placeholder="Write a reply"
+                        className="h-10 min-w-0 flex-1 border border-stone-300 px-3 text-sm"
+                      />
+                      <button
+                        type="submit"
+                        className="h-10 border border-teal-700 px-3 text-sm font-semibold text-teal-800"
+                      >
+                        Reply
+                      </button>
+                    </form>
+                  )}
+                  {(answers ?? [])
+                    .filter((reply) => reply.parent_answer_id === answer.id)
+                    .map((reply) => (
+                      <div
+                        key={reply.id}
+                        className="ml-5 mt-3 border-l-2 border-stone-200 pl-4"
+                      >
+                        <p className="text-xs font-medium text-teal-800">
+                          {answerAuthorNames.get(reply.author_id) || "Student"}
+                        </p>
+                        <p className="mt-1 text-sm leading-6 text-stone-700">
+                          {reply.content}
+                        </p>
+                      </div>
+                    ))}
+                </div>
+              ))}
           </div>
         ) : (
           <p className="mt-4 text-sm text-stone-500">

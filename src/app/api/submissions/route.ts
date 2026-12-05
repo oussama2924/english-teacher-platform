@@ -7,6 +7,7 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const table = String(form.get("table") ?? "");
   const id = String(form.get("id") ?? "");
+  const articleId = String(form.get("article_id") ?? "");
   const content = String(form.get("content") ?? "").trim();
 
   if (!["articles", "comments"].includes(table) || !id || !content) {
@@ -79,6 +80,12 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Rejected submissions cannot be edited" },
       { status: 403 },
+    );
+  }
+
+  if (table === "comments" && articleId) {
+    return NextResponse.redirect(
+      new URL(`/articles/${articleId}?revision=pending`, request.url),
     );
   }
 

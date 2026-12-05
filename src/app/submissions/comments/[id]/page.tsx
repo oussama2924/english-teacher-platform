@@ -16,7 +16,7 @@ export default async function EditCommentPage({
   const supabase = await createClient();
   const { data: comment } = await supabase
     .from("comments")
-    .select("id,content,status")
+    .select("id,article_id,content,status")
     .eq("id", id)
     .eq("author_id", user.id)
     .neq("status", "REJECTED")
@@ -40,6 +40,7 @@ export default async function EditCommentPage({
       >
         <input type="hidden" name="table" value="comments" />
         <input type="hidden" name="id" value={comment.id} />
+        <input type="hidden" name="article_id" value={comment.article_id} />
         <div>
           <label
             htmlFor="content"

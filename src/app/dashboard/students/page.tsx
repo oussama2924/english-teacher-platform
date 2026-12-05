@@ -1,13 +1,13 @@
 import { connection } from "next/server";
 import { requireAdministrator } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const instant = false;
 
 export default async function StudentsPage() {
   await connection();
   await requireAdministrator();
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const { data: students } = await supabase
     .from("profiles")
     .select("id,full_name,display_name,email,disabled,created_at")
